@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>霓虹接星者 Neon Star Catcher</title>
+  <style>
+    body { margin:0; background:#070b19; color:#e2e8f0; display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:100vh; font-family:sans-serif; }
+    canvas { background:#050814; border:1px solid #38bdf8; border-radius:12px; max-width:95vw; }
+  </style>
+</head>
+<body>
+  <h2>霓虹接星者 Neon Star Catcher</h2>
+  <canvas id="c" width="800" height="500"></canvas>
+  <script>
+    const c = document.getElementById('c'), ctx = c.getContext('2d');
+    let px = 400, score = 0, items = [], timer = 0;
+    const keys = {};
+    window.addEventListener('keydown', e => keys[e.key] = true);
+    window.addEventListener('keyup', e => keys[e.key] = false);
+    function loop() {
+      if (keys['ArrowLeft'] || keys['a']) px = Math.max(60, px - 7);
+      if (keys['ArrowRight'] || keys['d']) px = Math.min(740, px + 7);
+      if (++timer % 45 === 0) items.push({x: 40 + Math.random()*720, y: -10, v: 3 + Math.random()*3});
+      ctx.clearRect(0,0,800,500);
+      ctx.fillStyle = '#38bdf8'; ctx.fillRect(px-60, 450, 120, 16);
+      items.forEach(it => {
+        it.y += it.v;
+        ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(it.x, it.y, 12, 0, Math.PI*2); ctx.fill();
+        if (it.y > 440 && it.y < 470 && Math.abs(it.x - px) < 70) { score += 10; it.y = 999; }
+      });
+      items = items.filter(it => it.y < 520);
+      ctx.fillStyle = '#e2e8f0'; ctx.font = '20px sans-serif'; ctx.fillText('Score: ' + score, 20, 32);
+      requestAnimationFrame(loop);
+    }
+    loop();
+  </script>
+</body>
+</html>
