@@ -2,38 +2,688 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>霓虹接星者 Neon Star Catcher</title>
   <style>
-    body { margin:0; background:#070b19; color:#e2e8f0; display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:100vh; font-family:sans-serif; }
-    canvas { background:#050814; border:1px solid #38bdf8; border-radius:12px; max-width:95vw; }
+    :root {
+      --bg-1: #070b19;
+      --bg-2: #111833;
+      --panel: rgba(15, 23, 48, 0.88);
+      --border: rgba(125, 211, 252, 0.28);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --gold: #facc15;
+      --danger: #fb7185;
+      --good: #34d399;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at top, var(--bg-2), var(--bg-1) 70%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      padding: 16px;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 800px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .hud {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+    }
+
+    .label {
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+
+    .value {
+      font-size: 22px;
+      font-weight: 700;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .value.gold { color: var(--gold); }
+    .value.accent { color: var(--accent); }
+    .value.good { color: var(--good); }
+
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+      background: #050814;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      cursor: ew-resize;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 24px;
+      text-align: center;
+      background: rgba(5, 8, 20, 0.82);
+      backdrop-filter: blur(6px);
+      transition: opacity 0.2s ease;
+      z-index: 5;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    h1 {
+      font-size: clamp(26px, 4vw, 38px);
+      letter-spacing: 0.04em;
+      background: linear-gradient(90deg, #38bdf8, #a78bfa, #facc15);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .desc {
+      max-width: 520px;
+      color: var(--muted);
+      line-height: 1.6;
+      font-size: 15px;
+    }
+
+    .rules {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px 16px;
+      font-size: 13px;
+      color: var(--text);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 4px;
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 11px 22px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    button:active { transform: scale(0.97); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #38bdf8, #6366f1);
+      color: #fff;
+    }
+
+    .btn-secondary {
+      background: rgba(148, 163, 184, 0.16);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .touch-controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+    }
+
+    .touch-btn {
+      padding: 14px 12px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .touch-btn.active {
+      background: rgba(56, 189, 248, 0.25);
+      border-color: var(--accent);
+    }
+
+    .footer-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 600px) {
+      .hud { grid-template-columns: repeat(2, 1fr); }
+    }
   </style>
 </head>
 <body>
-  <h2>霓虹接星者 Neon Star Catcher</h2>
-  <canvas id="c" width="800" height="500"></canvas>
+  <div class="app">
+    <div class="hud">
+      <div class="card">
+        <div class="label">分數 SCORE</div>
+        <div class="value accent" id="scoreEl">0</div>
+      </div>
+      <div class="card">
+        <div class="label">最高紀錄 BEST</div>
+        <div class="value gold" id="bestEl">0</div>
+      </div>
+      <div class="card">
+        <div class="label">連擊 COMBO</div>
+        <div class="value good" id="comboEl">x1</div>
+      </div>
+      <div class="card">
+        <div class="label">生命 LIVES</div>
+        <div class="value" id="livesEl">❤️❤️❤️</div>
+      </div>
+    </div>
+
+    <div class="stage-wrap">
+      <canvas id="gameCanvas" width="800" height="500" tabindex="0"></canvas>
+
+      <div class="overlay" id="overlay">
+        <h1 id="overlayTitle">霓虹接星者</h1>
+        <p class="desc" id="overlayDesc">
+          操控底部的能量護盾接住星星與道具，避開紅色隕石。支援鍵盤、滑鼠跟隨/拖曳與下方按鈕！
+        </p>
+        <div class="rules">
+          <span>⭐ 星星：+10 分</span>
+          <span>💎 鑽星：+30 分</span>
+          <span>💚 補血：+1 生命</span>
+          <span>☄️ 隕石：-1 生命並重置連擊</span>
+        </div>
+        <div class="btn-row">
+          <button class="btn-primary" id="startBtn">開始遊戲</button>
+          <button class="btn-secondary" id="resumeBtn" style="display:none;">繼續遊戲</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="touch-controls" aria-label="移動控制按鈕">
+      <button class="touch-btn" id="leftBtn" type="button">⬅️ 向左移動</button>
+      <button class="touch-btn" id="pauseBtn" type="button">⏸️ 暫停 / 繼續</button>
+      <button class="touch-btn" id="rightBtn" type="button">向右移動 ➡️</button>
+    </div>
+
+    <div class="footer-bar">
+      <span>控制：← / →、A / D、滑鼠移動/拖曳、手機觸控、下方按鈕</span>
+      <span id="statusText">狀態：待命中</span>
+    </div>
+  </div>
+
   <script>
-    const c = document.getElementById('c'), ctx = c.getContext('2d');
-    let px = 400, score = 0, items = [], timer = 0;
-    const keys = {};
-    window.addEventListener('keydown', e => keys[e.key] = true);
-    window.addEventListener('keyup', e => keys[e.key] = false);
-    function loop() {
-      if (keys['ArrowLeft'] || keys['a']) px = Math.max(60, px - 7);
-      if (keys['ArrowRight'] || keys['d']) px = Math.min(740, px + 7);
-      if (++timer % 45 === 0) items.push({x: 40 + Math.random()*720, y: -10, v: 3 + Math.random()*3});
-      ctx.clearRect(0,0,800,500);
-      ctx.fillStyle = '#38bdf8'; ctx.fillRect(px-60, 450, 120, 16);
-      items.forEach(it => {
-        it.y += it.v;
-        ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(it.x, it.y, 12, 0, Math.PI*2); ctx.fill();
-        if (it.y > 440 && it.y < 470 && Math.abs(it.x - px) < 70) { score += 10; it.y = 999; }
+    (() => {
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+
+      const scoreEl = document.getElementById("scoreEl");
+      const bestEl = document.getElementById("bestEl");
+      const comboEl = document.getElementById("comboEl");
+      const livesEl = document.getElementById("livesEl");
+      const statusText = document.getElementById("statusText");
+
+      const overlay = document.getElementById("overlay");
+      const overlayTitle = document.getElementById("overlayTitle");
+      const overlayDesc = document.getElementById("overlayDesc");
+      const startBtn = document.getElementById("startBtn");
+      const resumeBtn = document.getElementById("resumeBtn");
+
+      const leftBtn = document.getElementById("leftBtn");
+      const rightBtn = document.getElementById("rightBtn");
+      const pauseBtn = document.getElementById("pauseBtn");
+
+      const BEST_KEY = "neon_star_catcher_best_v2";
+      let bestScore = Number(localStorage.getItem(BEST_KEY) || 0);
+      bestEl.textContent = bestScore;
+
+      const state = {
+        mode: "idle", // idle | playing | paused | gameover
+        score: 0,
+        combo: 0,
+        lives: 3,
+        maxLives: 5,
+        elapsed: 0,
+        spawnTimer: 0,
+        player: { x: canvas.width / 2, y: canvas.height - 46, w: 128, h: 18, speed: 640 },
+        keys: { left: false, right: false },
+        btnHold: { left: false, right: false },
+        pointerFollow: false,
+        pointerX: canvas.width / 2,
+        items: [],
+        particles: [],
+        starsBg: Array.from({ length: 55 }, () => ({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          r: Math.random() * 1.8 + 0.5,
+          v: Math.random() * 35 + 15
+        }))
+      };
+
+      function multiplier() {
+        return Math.min(5, 1 + Math.floor(state.combo / 5));
+      }
+
+      function setStatus(text) {
+        statusText.textContent = "狀態：" + text;
+      }
+
+      function updateHud() {
+        scoreEl.textContent = state.score;
+        bestEl.textContent = bestScore;
+        comboEl.textContent = "x" + multiplier();
+        livesEl.textContent = "❤️".repeat(Math.max(0, state.lives)) || "💀";
+      }
+
+      function spawnParticles(x, y, color, count = 12) {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = Math.random() * 180 + 40;
+          state.particles.push({
+            x, y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            life: 1,
+            color
+          });
+        }
+      }
+
+      function spawnItem() {
+        const difficulty = Math.min(2.6, 1 + state.elapsed / 35);
+        const roll = Math.random();
+        let type = "star";
+        if (roll < 0.22 * Math.min(1.4, difficulty * 0.85)) type = "meteor";
+        else if (roll < 0.29 && state.lives < state.maxLives) type = "heal";
+        else if (roll < 0.44) type = "gem";
+
+        const radius = type === "meteor" ? 20 : type === "gem" ? 16 : 14;
+        state.items.push({
+          type,
+          x: radius + 24 + Math.random() * (canvas.width - (radius + 24) * 2),
+          y: -radius - 10,
+          r: radius,
+          vy: (type === "meteor" ? 225 : 170) * difficulty * (0.85 + Math.random() * 0.35),
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 4
+        });
+      }
+
+      function resetGame() {
+        state.score = 0;
+        state.combo = 0;
+        state.lives = 3;
+        state.elapsed = 0;
+        state.spawnTimer = 0.25;
+        state.items = [];
+        state.particles = [];
+        state.player.x = canvas.width / 2;
+        state.pointerX = canvas.width / 2;
+        updateHud();
+      }
+
+      function startGame() {
+        resetGame();
+        state.mode = "playing";
+        resumeBtn.style.display = "none";
+        overlay.classList.add("hidden");
+        setStatus("遊戲進行中");
+        canvas.focus({ preventScroll: true });
+      }
+
+      function togglePause() {
+        if (state.mode === "playing") {
+          state.mode = "paused";
+          overlayTitle.textContent = "遊戲暫停";
+          overlayDesc.textContent = "點擊「繼續遊戲」或按 P 回到戰場。";
+          startBtn.textContent = "重新開始";
+          resumeBtn.style.display = "inline-block";
+          overlay.classList.remove("hidden");
+          setStatus("已暫停");
+        } else if (state.mode === "paused") {
+          state.mode = "playing";
+          resumeBtn.style.display = "none";
+          overlay.classList.add("hidden");
+          setStatus("遊戲進行中");
+          canvas.focus({ preventScroll: true });
+        }
+      }
+
+      function gameOver() {
+        state.mode = "gameover";
+        if (state.score > bestScore) {
+          bestScore = state.score;
+          localStorage.setItem(BEST_KEY, String(bestScore));
+        }
+        updateHud();
+        overlayTitle.textContent = "遊戲結束";
+        overlayDesc.textContent = `本次得分：${state.score} 分（最高紀錄：${bestScore} 分）`;
+        startBtn.textContent = "再玩一次";
+        resumeBtn.style.display = "none";
+        overlay.classList.remove("hidden");
+        setStatus("遊戲結束");
+      }
+
+      function update(dt) {
+        for (const s of state.starsBg) {
+          s.y += s.v * dt * (state.mode === "playing" ? 1.8 : 0.6);
+          if (s.y > canvas.height) {
+            s.y = -4;
+            s.x = Math.random() * canvas.width;
+          }
+        }
+
+        if (state.mode !== "playing") return;
+
+        state.elapsed += dt;
+
+        const p = state.player;
+        const moveLeft = state.keys.left || state.btnHold.left;
+        const moveRight = state.keys.right || state.btnHold.right;
+        let dir = 0;
+        if (moveLeft) dir -= 1;
+        if (moveRight) dir += 1;
+
+        if (dir !== 0) {
+          p.x += dir * p.speed * dt;
+          state.pointerFollow = false;
+        } else if (state.pointerFollow) {
+          p.x += (state.pointerX - p.x) * Math.min(1, dt * 22);
+        }
+
+        p.x = Math.max(p.w / 2 + 8, Math.min(canvas.width - p.w / 2 - 8, p.x));
+
+        state.spawnTimer -= dt;
+        if (state.spawnTimer <= 0) {
+          spawnItem();
+          const baseInterval = Math.max(0.28, 0.75 - state.elapsed * 0.011);
+          state.spawnTimer = baseInterval * (0.75 + Math.random() * 0.5);
+        }
+
+        for (let i = state.items.length - 1; i >= 0; i--) {
+          const it = state.items[i];
+          it.y += it.vy * dt;
+          it.rot += it.vRot * dt;
+
+          const hitX = it.x + it.r > p.x - p.w / 2 && it.x - it.r < p.x + p.w / 2;
+          const hitY = it.y + it.r > p.y - p.h / 2 && it.y - it.r < p.y + p.h / 2;
+
+          if (hitX && hitY) {
+            if (it.type === "meteor") {
+              state.lives -= 1;
+              state.combo = 0;
+              spawnParticles(it.x, it.y, "#fb7185", 18);
+              updateHud();
+              state.items.splice(i, 1);
+              if (state.lives <= 0) {
+                gameOver();
+                return;
+              }
+              continue;
+            } else if (it.type === "heal") {
+              state.lives = Math.min(state.maxLives, state.lives + 1);
+              state.combo += 1;
+              spawnParticles(it.x, it.y, "#34d399", 14);
+            } else {
+              const basePts = it.type === "gem" ? 30 : 10;
+              state.combo += 1;
+              state.score += basePts * multiplier();
+              if (state.score > bestScore) bestScore = state.score;
+              spawnParticles(it.x, it.y, it.type === "gem" ? "#a78bfa" : "#facc15", 14);
+            }
+            updateHud();
+            state.items.splice(i, 1);
+            continue;
+          }
+
+          if (it.y - it.r > canvas.height + 20) {
+            if (it.type === "star" || it.type === "gem") {
+              state.combo = 0;
+              updateHud();
+            }
+            state.items.splice(i, 1);
+          }
+        }
+
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const pt = state.particles[i];
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.life -= dt * 2.2;
+          if (pt.life <= 0) state.particles.splice(i, 1);
+        }
+      }
+
+      function drawItem(it) {
+        ctx.save();
+        ctx.translate(it.x, it.y);
+        ctx.rotate(it.rot);
+
+        if (it.type === "meteor") {
+          ctx.fillStyle = "#fb7185";
+          ctx.beginPath();
+          const spikes = 7;
+          for (let i = 0; i < spikes * 2; i++) {
+            const rad = i % 2 === 0 ? it.r : it.r * 0.58;
+            const a = (i * Math.PI) / spikes;
+            if (i === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+            else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+          }
+          ctx.closePath();
+          ctx.fill();
+        } else if (it.type === "heal") {
+          ctx.fillStyle = "#34d399";
+          ctx.beginPath();
+          ctx.arc(0, 0, it.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#052e16";
+          ctx.fillRect(-it.r * 0.45, -it.r * 0.14, it.r * 0.9, it.r * 0.28);
+          ctx.fillRect(-it.r * 0.14, -it.r * 0.45, it.r * 0.28, it.r * 0.9);
+        } else {
+          ctx.fillStyle = it.type === "gem" ? "#a78bfa" : "#facc15";
+          ctx.beginPath();
+          const pts = 5;
+          for (let i = 0; i < pts * 2; i++) {
+            const rad = i % 2 === 0 ? it.r : it.r * 0.48;
+            const a = (i * Math.PI) / pts - Math.PI / 2;
+            if (i === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+            else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+          }
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function render() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        ctx.fillStyle = "rgba(226, 232, 240, 0.7)";
+        for (const s of state.starsBg) {
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        for (const it of state.items) drawItem(it);
+
+        const p = state.player;
+        const grad = ctx.createLinearGradient(p.x - p.w / 2, p.y, p.x + p.w / 2, p.y);
+        grad.addColorStop(0, "#38bdf8");
+        grad.addColorStop(0.5, "#818cf8");
+        grad.addColorStop(1, "#38bdf8");
+
+        ctx.save();
+        ctx.shadowColor = "#38bdf8";
+        ctx.shadowBlur = 16;
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.roundRect(p.x - p.w / 2, p.y - p.h / 2, p.w, p.h, 9);
+        ctx.fill();
+        ctx.restore();
+
+        for (const pt of state.particles) {
+          ctx.globalAlpha = Math.max(0, pt.life);
+          ctx.fillStyle = pt.color;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      let lastTime = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      // Keyboard controls
+      window.addEventListener("keydown", (e) => {
+        const code = e.code;
+        const key = e.key.toLowerCase();
+        if (code === "ArrowLeft" || code === "KeyA" || key === "arrowleft" || key === "a") {
+          if (state.mode === "playing") e.preventDefault();
+          state.keys.left = true;
+          leftBtn.classList.add("active");
+        }
+        if (code === "ArrowRight" || code === "KeyD" || key === "arrowright" || key === "d") {
+          if (state.mode === "playing") e.preventDefault();
+          state.keys.right = true;
+          rightBtn.classList.add("active");
+        }
+        if (code === "KeyP" || key === "p") togglePause();
+        if (code === "KeyR" || key === "r") startGame();
       });
-      items = items.filter(it => it.y < 520);
-      ctx.fillStyle = '#e2e8f0'; ctx.font = '20px sans-serif'; ctx.fillText('Score: ' + score, 20, 32);
+
+      window.addEventListener("keyup", (e) => {
+        const code = e.code;
+        const key = e.key.toLowerCase();
+        if (code === "ArrowLeft" || code === "KeyA" || key === "arrowleft" || key === "a") {
+          state.keys.left = false;
+          leftBtn.classList.remove("active");
+        }
+        if (code === "ArrowRight" || code === "KeyD" || key === "arrowright" || key === "d") {
+          state.keys.right = false;
+          rightBtn.classList.remove("active");
+        }
+      });
+
+      window.addEventListener("blur", () => {
+        state.keys.left = false;
+        state.keys.right = false;
+        state.btnHold.left = false;
+        state.btnHold.right = false;
+        leftBtn.classList.remove("active");
+        rightBtn.classList.remove("active");
+      });
+
+      function updatePointer(clientX) {
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.width) return;
+        const ratio = canvas.width / rect.width;
+        state.pointerX = (clientX - rect.left) * ratio;
+        state.pointerFollow = true;
+      }
+
+      // Mouse hover + drag + touch
+      canvas.addEventListener("mousemove", (e) => {
+        if (state.mode !== "playing") return;
+        updatePointer(e.clientX);
+      });
+
+      canvas.addEventListener("pointerdown", (e) => {
+        if (state.mode !== "playing") return;
+        updatePointer(e.clientX);
+      });
+
+      canvas.addEventListener("touchstart", (e) => {
+        if (!e.touches.length || state.mode !== "playing") return;
+        e.preventDefault();
+        updatePointer(e.touches[0].clientX);
+      }, { passive: false });
+
+      canvas.addEventListener("touchmove", (e) => {
+        if (!e.touches.length || state.mode !== "playing") return;
+        e.preventDefault();
+        updatePointer(e.touches[0].clientX);
+      }, { passive: false });
+
+      // On-screen buttons
+      function bindHoldButton(btn, side) {
+        const down = (e) => {
+          e.preventDefault();
+          state.btnHold[side] = true;
+          btn.classList.add("active");
+        };
+        const up = () => {
+          state.btnHold[side] = false;
+          btn.classList.remove("active");
+        };
+        btn.addEventListener("pointerdown", down);
+        btn.addEventListener("touchstart", down, { passive: false });
+        window.addEventListener("pointerup", up);
+        window.addEventListener("touchend", up);
+        window.addEventListener("touchcancel", up);
+      }
+
+      bindHoldButton(leftBtn, "left");
+      bindHoldButton(rightBtn, "right");
+
+      startBtn.addEventListener("click", startGame);
+      resumeBtn.addEventListener("click", togglePause);
+      pauseBtn.addEventListener("click", togglePause);
+
       requestAnimationFrame(loop);
-    }
-    loop();
+    })();
   </script>
 </body>
 </html>
